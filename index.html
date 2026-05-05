@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>IBA Smart Route Finder</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#07090f;--surface:#0e1117;--surface2:#161b26;--surface3:#1e2536;
+  --border:#ffffff0f;--border2:#ffffff18;
+  --text:#f1f5f9;--muted:#64748b;--muted2:#94a3b8;
+  --blue:#3b82f6;--green:#22c55e;--orange:#f97316;--red:#f43f5e;
+  --radius:12px;
+}
+html,body{height:100%;width:100%}
+body{
+  background:var(--bg);font-family:'Inter',sans-serif;color:var(--text);
+  min-height:100vh;display:flex;flex-direction:column;align-items:center;
+  padding:24px 16px 48px;overflow-x:hidden;
+}
+body::before{
+  content:'';position:fixed;inset:0;
+  background-image:linear-gradient(rgba(255,255,255,0.02) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.02) 1px,transparent 1px);
+  background-size:40px 40px;pointer-events:none;z-index:0;
+}
+.wrap{position:relative;z-index:1;width:100%;max-width:900px;display:flex;flex-direction:column;align-items:center;gap:16px;}
+.header{text-align:center;}
+.logo{font-size:2rem;font-weight:900;letter-spacing:-0.02em;
+  background:linear-gradient(135deg,#f1f5f9,#94a3b8);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:4px;}
+.logo span{background:linear-gradient(135deg,#22c55e,#4ade80);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.tagline{font-size:0.7rem;color:var(--muted);letter-spacing:0.15em;text-transform:uppercase;font-weight:500;}
+.top-row{display:flex;gap:10px;width:100%;flex-wrap:wrap;align-items:center;justify-content:center;}
+.pill{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border2);border-radius:10px;padding:8px 14px;}
+.pill label{font-size:0.65rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted);font-weight:600;}
+.pill select{background:var(--surface2);border:1px solid var(--border2);border-radius:6px;color:var(--text);font-family:'Inter',sans-serif;font-size:0.8rem;font-weight:500;padding:4px 8px;cursor:pointer;outline:none;}
+.atog{display:flex;gap:4px;background:var(--surface2);border-radius:8px;padding:3px;}
+.abtn{font-family:'Inter',sans-serif;font-size:0.75rem;font-weight:600;padding:5px 14px;border-radius:6px;border:none;background:transparent;color:var(--muted);cursor:pointer;transition:all 0.15s;}
+.abtn:hover{color:var(--text);}
+.abtn.on{background:var(--surface3);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,0.4);}
+.abtn.on.a{color:var(--blue);}
+.abtn.on.d{color:var(--orange);}
+.abtn.on.b{color:var(--green);}
+.actbtn{font-family:'Inter',sans-serif;font-size:0.8rem;font-weight:600;padding:8px 18px;border-radius:8px;border:1px solid var(--border2);background:var(--surface);color:var(--muted2);cursor:pointer;transition:all 0.15s;}
+.actbtn.go{background:var(--blue);border-color:var(--blue);color:#fff;}
+.actbtn.go:hover{background:#2563eb;}
+.actbtn:hover{color:var(--text);}
+.sbox{width:100%;background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius);padding:12px 18px;display:flex;align-items:center;gap:12px;min-height:48px;}
+.sdot{width:8px;height:8px;border-radius:50%;flex-shrink:0;background:var(--muted);}
+.sdot.active{background:var(--blue);animation:bl 1.2s infinite;}
+.sdot.done{background:var(--green);}
+.sdot.err{background:var(--red);}
+@keyframes bl{0%,100%{opacity:1;}50%{opacity:0.2;}}
+.smain{font-size:0.85rem;font-weight:600;}
+.ssub{font-size:0.7rem;color:var(--muted);margin-top:1px;}
+.cwrap{width:100%;background:var(--surface);border:1px solid var(--border2);border-radius:16px;overflow:hidden;position:relative;}
+canvas{display:block;width:100%;height:auto;cursor:default;}
+.instr{position:absolute;top:12px;left:12px;background:rgba(7,9,15,0.9);border:1px solid var(--border2);border-radius:8px;padding:8px 12px;font-size:0.7rem;color:var(--muted2);line-height:1.8;pointer-events:none;}
+.instr strong{color:var(--text);}
+.leg{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 16px;width:100%;}
+.li{display:flex;align-items:center;gap:6px;font-size:0.72rem;color:var(--muted2);}
+.ld{width:22px;height:4px;border-radius:2px;}
+.lc{width:10px;height:10px;border-radius:50%;}
+.sgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;width:100%;}
+.sc{background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius);padding:14px 16px;}
+.sct{font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:10px;}
+.sct.a{color:var(--blue);}
+.sct.d{color:var(--orange);}
+.sr{display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid var(--border);}
+.sr:last-child{border-bottom:none;}
+.sk{font-size:0.72rem;color:var(--muted);}
+.sv{font-size:0.75rem;font-weight:600;color:var(--text);text-align:right;max-width:200px;word-break:break-word;}
+.icard{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 18px;}
+.ict{font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted);margin-bottom:8px;}
+.icb{font-size:0.76rem;color:var(--muted2);line-height:1.8;}
+.icb strong{color:var(--text);font-weight:600;}
+.footer{font-size:0.63rem;color:var(--muted);text-align:center;line-height:2;margin-top:4px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="header">
+  <div class="logo">IBA <span>ROUTE</span> FINDER</div>
+  <div class="tagline">A* Search vs Dijkstra &nbsp;·&nbsp; IBA Karachi Campus Map</div>
+</div>
+
+<div class="top-row">
+  <div class="pill">
+    <label>Start</label>
+    <select id="selStart"></select>
+  </div>
+  <div class="pill">
+    <label>End</label>
+    <select id="selEnd"></select>
+  </div>
+  <div class="pill">
+    <label>Algorithm</label>
+    <div class="atog">
+      <button class="abtn a on" id="bA" onclick="setAlgo('astar')">A*</button>
+      <button class="abtn d" id="bD" onclick="setAlgo('dijkstra')">Dijkstra</button>
+      <button class="abtn b" id="bB" onclick="setAlgo('both')">Both</button>
+    </div>
+  </div>
+  <div class="pill">
+    <label>Traffic</label>
+    <div class="atog">
+      <button class="abtn on" id="tOff" onclick="setTraffic(false)" style="color:var(--green)">Off</button>
+      <button class="abtn" id="tOn" onclick="setTraffic(true)">On</button>
+    </div>
+  </div>
+  <button class="actbtn go" onclick="runSearch()">Find Route</button>
+  <button class="actbtn" onclick="resetAll()">Reset</button>
+</div>
+
+<div class="sbox" id="sbox">
+  <div class="sdot" id="sdot"></div>
+  <div>
+    <div class="smain" id="smain">Select start and end, then click Find Route</div>
+    <div class="ssub" id="ssub">Click any building on the map, or use the dropdowns above</div>
+  </div>
+</div>
+
+<div class="cwrap">
+  <canvas id="c" width="880" height="540"></canvas>
+  <div class="instr" id="instr"><strong>Click a building</strong> to set Start<br/><strong>Click again</strong> to set End<br/>Then press <strong>Find Route</strong></div>
+</div>
+
+<div class="leg">
+  <div class="li"><div class="ld" style="background:#1a2d45"></div>Path</div>
+  <div class="li"><div class="ld" style="background:#3b82f6"></div>A* route</div>
+  <div class="li"><div class="ld" style="background:#f97316"></div>Dijkstra route</div>
+  <div class="li"><div class="lc" style="background:#22c55e"></div>Start</div>
+  <div class="li"><div class="lc" style="background:#f43f5e"></div>End</div>
+  <div class="li"><div class="lc" style="background:#a855f7;opacity:0.6"></div>A* explored</div>
+  <div class="li"><div class="lc" style="background:#f59e0b;opacity:0.6"></div>Dijkstra explored</div>
+  <div class="li"><div class="lc" style="background:#2563eb"></div>Key building</div>
+</div>
+
+<div class="sgrid">
+  <div class="sc">
+    <div class="sct a">A* Search</div>
+    <div class="sr"><span class="sk">Route</span><span class="sv" id="aRoute">-</span></div>
+    <div class="sr"><span class="sk">Time</span><span class="sv" id="aCost">-</span></div>
+    <div class="sr"><span class="sk">Nodes Explored</span><span class="sv" id="aNodes">-</span></div>
+    <div class="sr"><span class="sk">Heuristic</span><span class="sv">Euclidean distance</span></div>
+  </div>
+  <div class="sc">
+    <div class="sct d">Dijkstra</div>
+    <div class="sr"><span class="sk">Route</span><span class="sv" id="dRoute">-</span></div>
+    <div class="sr"><span class="sk">Time</span><span class="sv" id="dCost">-</span></div>
+    <div class="sr"><span class="sk">Nodes Explored</span><span class="sv" id="dNodes">-</span></div>
+    <div class="sr"><span class="sk">Heuristic</span><span class="sv" style="color:var(--muted)">None (uninformed)</span></div>
+  </div>
+</div>
+
+<div class="icard">
+  <div class="ict">How it works</div>
+  <div class="icb">
+    <strong>A* Search</strong> uses Euclidean straight-line distance to the destination as a heuristic, guiding it toward the goal intelligently and skipping irrelevant paths.
+    <strong>Dijkstra</strong> explores all directions equally with no heuristic — guaranteed optimal but visits far more nodes.
+    Compare <strong>nodes explored</strong> to see exactly why informed search outperforms uninformed search.
+    Toggle <strong>Traffic</strong> to simulate congestion on campus paths.
+  </div>
+</div>
+
+<div class="footer">
+  CSE307 Introduction to Artificial Intelligence &nbsp;|&nbsp; IBA Karachi<br/>
+  Abdul Hadi Jawed (31627)
+</div>
+
+</div>
+<script>
+var NODES = [
+  {id:0,  name:'Main Gate',       short:'Main Gate',    x:90,  y:270},
+  {id:1,  name:'Guard Post',      short:'Guard Post',   x:175, y:195},
+  {id:2,  name:'Parking Area',    short:'Parking',      x:175, y:345},
+  {id:3,  name:'Tabba Block',     short:'Tabba Block',  x:320, y:155},
+  {id:4,  name:'Adamjee Block',   short:'Adamjee',      x:320, y:290},
+  {id:5,  name:'Student Centre',  short:'Student Ctr',  x:470, y:195},
+  {id:6,  name:'Aman Centre',     short:'Aman Centre',  x:470, y:365},
+  {id:7,  name:'Library',         short:'Library',      x:600, y:145},
+  {id:8,  name:'Cafeteria',       short:'Cafeteria',    x:605, y:295},
+  {id:9,  name:'Sports Ground',   short:'Sports',       x:610, y:440},
+  {id:10, name:'Admin Block',     short:'Admin Block',  x:730, y:200},
+  {id:11, name:'CS Department',   short:'CS Dept',      x:730, y:345},
+  {id:12, name:'Auditorium',      short:'Auditorium',   x:820, y:270},
+];
+
+var EDGES = [
+  [0,1,2],[0,2,2],
+  [1,2,3],[1,3,4],[1,4,5],
+  [2,4,3],
+  [3,4,3],[3,5,4],
+  [4,5,4],[4,6,4],
+  [5,6,3],[5,7,4],[5,8,5],
+  [6,8,4],[6,9,4],
+  [7,8,3],[7,10,4],
+  [8,9,4],[8,10,4],[8,11,4],
+  [9,11,5],
+  [10,11,3],[10,12,3],
+  [11,12,3],
+];
+
+var KEY = [3,4,5,6];
+var algo = 'astar';
+var trafficOn = false;
+var tw = {};
+var startN = -1, endN = -1, phase = 0;
+var animT = null;
+var canvas, ctx;
+
+function gkey(a,b){return Math.min(a,b)+'-'+Math.max(a,b);}
+
+function buildAdj(etw){
+  var adj = {};
+  for(var i=0;i<NODES.length;i++) adj[i]=[];
+  for(var e=0;e<EDGES.length;e++){
+    var a=EDGES[e][0],b=EDGES[e][1],w=EDGES[e][2];
+    var m=etw[gkey(a,b)]||1;
+    var fw=Math.round(w*m*10)/10;
+    adj[a].push({to:b,w:fw});
+    adj[b].push({to:a,w:fw});
+  }
+  return adj;
+}
+
+function heur(a,b){
+  var dx=NODES[a].x-NODES[b].x,dy=NODES[a].y-NODES[b].y;
+  return Math.sqrt(dx*dx+dy*dy)/80;
+}
+
+function PQ(){this.d=[];}
+PQ.prototype.push=function(x){
+  this.d.push(x);
+  this.d.sort(function(a,b){return a.f-b.f;});
+};
+PQ.prototype.pop=function(){return this.d.shift();};
+PQ.prototype.empty=function(){return this.d.length===0;};
+
+function runAstar(s,e,adj){
+  var dist={},prev={},exp=[],cl={};
+  for(var i=0;i<NODES.length;i++) dist[i]=Infinity;
+  dist[s]=0;
+  var pq=new PQ();
+  pq.push({id:s,f:heur(s,e),g:0});
+  while(!pq.empty()){
+    var cur=pq.pop();
+    if(cl[cur.id]) continue;
+    cl[cur.id]=true;
+    exp.push(cur.id);
+    if(cur.id===e) break;
+    var nb=adj[cur.id];
+    for(var n=0;n<nb.length;n++){
+      var ng=cur.g+nb[n].w;
+      if(ng<dist[nb[n].to]){
+        dist[nb[n].to]=ng;
+        prev[nb[n].to]=cur.id;
+        pq.push({id:nb[n].to,f:ng+heur(nb[n].to,e),g:ng});
+      }
+    }
+  }
+  var path=[],c=e;
+  while(c!==undefined){path.unshift(c);c=prev[c];}
+  if(path[0]!==s) path=[];
+  return{path:path,cost:Math.round(dist[e]*10)/10,explored:exp};
+}
+
+function runDijk(s,e,adj){
+  var dist={},prev={},exp=[],cl={};
+  for(var i=0;i<NODES.length;i++) dist[i]=Infinity;
+  dist[s]=0;
+  var pq=new PQ();
+  pq.push({id:s,f:0});
+  while(!pq.empty()){
+    var cur=pq.pop();
+    if(cl[cur.id]) continue;
+    cl[cur.id]=true;
+    exp.push(cur.id);
+    if(cur.id===e) break;
+    var nb=adj[cur.id];
+    for(var n=0;n<nb.length;n++){
+      var nd=cur.f+nb[n].w;
+      if(nd<dist[nb[n].to]){
+        dist[nb[n].to]=nd;
+        prev[nb[n].to]=cur.id;
+        pq.push({id:nb[n].to,f:nd});
+      }
+    }
+  }
+  var path=[],c=e;
+  while(c!==undefined){path.unshift(c);c=prev[c];}
+  if(path[0]!==s) path=[];
+  return{path:path,cost:Math.round(dist[e]*10)/10,explored:exp};
+}
+
+function inPath(a,b,path){
+  for(var i=0;i<path.length-1;i++){
+    if((path[i]===a&&path[i+1]===b)||(path[i]===b&&path[i+1]===a)) return true;
+  }
+  return false;
+}
+
+function drawLine(x1,y1,x2,y2,color,lw,off){
+  var dx=x2-x1,dy=y2-y1,len=Math.sqrt(dx*dx+dy*dy)||1;
+  var ox=-dy/len*off,oy=dx/len*off;
+  ctx.beginPath();
+  ctx.moveTo(x1+ox,y1+oy);
+  ctx.lineTo(x2+ox,y2+oy);
+  ctx.strokeStyle=color;ctx.lineWidth=lw;ctx.stroke();
+}
+
+function drawMap(aExp,dExp,aPath,dPath,hovN){
+  var W=880,H=540;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#080f1a';
+  ctx.fillRect(0,0,W,H);
+
+  // Campus boundary
+  ctx.beginPath();
+  ctx.rect(60,95,780,395);
+  ctx.fillStyle='rgba(30,58,95,0.07)';
+  ctx.fill();
+  ctx.strokeStyle='rgba(59,130,246,0.07)';
+  ctx.lineWidth=1;ctx.stroke();
+
+  ctx.fillStyle='rgba(100,116,139,0.35)';
+  ctx.font='600 10px Inter,sans-serif';
+  ctx.textAlign='left';
+  ctx.fillText('IBA KARACHI CAMPUS',72,116);
+
+  // Edges
+  for(var e=0;e<EDGES.length;e++){
+    var a=EDGES[e][0],b=EDGES[e][1],w=EDGES[e][2];
+    var na=NODES[a],nb=NODES[b];
+    var k=gkey(a,b);
+    var mult=tw[k]||1;
+    var inA=inPath(a,b,aPath),inD=inPath(a,b,dPath);
+
+    if(inA&&inD){
+      drawLine(na.x,na.y,nb.x,nb.y,'#3b82f6',4.5,-3);
+      drawLine(na.x,na.y,nb.x,nb.y,'#f97316',4.5,3);
+    } else if(inA){
+      drawLine(na.x,na.y,nb.x,nb.y,'#3b82f6',4.5,0);
+    } else if(inD){
+      drawLine(na.x,na.y,nb.x,nb.y,'#f97316',4.5,0);
+    } else {
+      var rc=mult>2?'#4a1c1c':mult>1.4?'#3d2a0a':'#1a2d45';
+      drawLine(na.x,na.y,nb.x,nb.y,rc,2,0);
+      var mx=(na.x+nb.x)/2,my=(na.y+nb.y)/2;
+      var fw=Math.round(w*mult*10)/10;
+      ctx.fillStyle=mult>1?'#f97316':'#2d4a6b';
+      ctx.font='500 9px Inter,sans-serif';
+      ctx.textAlign='center';
+      ctx.fillText(fw+'m',mx,my-5);
+    }
+  }
+
+  // Explored rings
+  for(var i=0;i<dExp.length;i++){
+    var nd=NODES[dExp[i]];
+    ctx.beginPath();ctx.arc(nd.x,nd.y,18,0,Math.PI*2);
+    ctx.fillStyle='rgba(249,115,22,0.1)';ctx.fill();
+    ctx.strokeStyle='rgba(249,115,22,0.25)';ctx.lineWidth=1;ctx.stroke();
+  }
+  for(var i=0;i<aExp.length;i++){
+    var nd=NODES[aExp[i]];
+    ctx.beginPath();ctx.arc(nd.x,nd.y,18,0,Math.PI*2);
+    ctx.fillStyle='rgba(168,85,247,0.1)';ctx.fill();
+    ctx.strokeStyle='rgba(168,85,247,0.25)';ctx.lineWidth=1;ctx.stroke();
+  }
+
+  // Nodes
+  for(var n=0;n<NODES.length;n++){
+    var nd=NODES[n];
+    var isS=nd.id===startN,isE=nd.id===endN;
+    var inA=aPath.indexOf(nd.id)!==-1,inD=dPath.indexOf(nd.id)!==-1;
+    var isK=KEY.indexOf(nd.id)!==-1;
+    var isH=hovN===nd.id;
+
+    var fill='#0f1e32',stroke='#1e3a5f',r=9;
+    if(isS){fill='#15803d';stroke='#22c55e';r=14;}
+    else if(isE){fill='#be123c';stroke='#f43f5e';r=14;}
+    else if(inA&&inD){fill='#3b0764';stroke='#a855f7';r=11;}
+    else if(inA){fill='#1e3a8a';stroke='#3b82f6';r=11;}
+    else if(inD){fill='#7c2d12';stroke='#f97316';r=11;}
+    else if(isK){fill='#0f2744';stroke='#2563eb';r=13;}
+    else if(isH){fill='#1e3a5f';stroke='#60a5fa';r=12;}
+
+    if(isS||isE||isK||inA||inD){
+      ctx.beginPath();ctx.arc(nd.x,nd.y,r+9,0,Math.PI*2);
+      var gc=isS?'rgba(34,197,94,0.12)':isE?'rgba(244,63,94,0.12)':isK?'rgba(37,99,235,0.1)':'rgba(59,130,246,0.08)';
+      ctx.fillStyle=gc;ctx.fill();
+    }
+
+    ctx.beginPath();ctx.arc(nd.x,nd.y,r,0,Math.PI*2);
+    ctx.fillStyle=fill;ctx.fill();
+    ctx.lineWidth=isS||isE?2:1.5;
+    ctx.strokeStyle=stroke;ctx.stroke();
+
+    // Label position
+    var lx=nd.x,ly=nd.y-r-7;
+    if(nd.y<160) ly=nd.y+r+15;
+    if(nd.x<130){lx=nd.x+10;ctx.textAlign='left';}
+    else if(nd.x>800){lx=nd.x-10;ctx.textAlign='right';}
+    else ctx.textAlign='center';
+
+    var sp=isS||isE||isK||inA||inD;
+    ctx.fillStyle=isS?'#4ade80':isE?'#fb7185':isK?'#93c5fd':sp?'#cbd5e1':'#475569';
+    ctx.font=(sp?'600':'400')+' '+(isK||isS||isE?'11':'10')+'px Inter,sans-serif';
+    ctx.fillText(nd.short,lx,ly);
+    ctx.textAlign='center';
+  }
+}
+
+function animSearch(ar,dr){
+  if(animT) clearInterval(animT);
+  var maxL=0;
+  if(algo==='astar'||algo==='both') maxL=Math.max(maxL,ar.explored.length);
+  if(algo==='dijkstra'||algo==='both') maxL=Math.max(maxL,dr.explored.length);
+  var step=0;
+  animT=setInterval(function(){
+    var ae=[],de=[];
+    if(algo==='astar'||algo==='both') ae=ar.explored.slice(0,step);
+    if(algo==='dijkstra'||algo==='both') de=dr.explored.slice(0,step);
+    drawMap(ae,de,[],[]);
+    step++;
+    if(step>maxL){
+      clearInterval(animT);animT=null;
+      var ap=(algo==='astar'||algo==='both')?ar.path:[];
+      var dp=(algo==='dijkstra'||algo==='both')?dr.path:[];
+      drawMap(ae,de,ap,dp);
+      showStats(ar,dr);
+      setSt('done','Route found!','See highlighted path and stats below');
+    }
+  },55);
+}
+
+function showStats(ar,dr){
+  function fmt(r){return r.path.length>0?r.path.map(function(id){return NODES[id].short;}).join(' > '):'No path';}
+  if(algo==='astar'||algo==='both'){
+    document.getElementById('aRoute').textContent=fmt(ar);
+    document.getElementById('aCost').textContent=ar.path.length>0?ar.cost+' min':'-';
+    document.getElementById('aNodes').textContent=ar.explored.length;
+  } else {
+    document.getElementById('aRoute').textContent='-';
+    document.getElementById('aCost').textContent='-';
+    document.getElementById('aNodes').textContent='-';
+  }
+  if(algo==='dijkstra'||algo==='both'){
+    document.getElementById('dRoute').textContent=fmt(dr);
+    document.getElementById('dCost').textContent=dr.path.length>0?dr.cost+' min':'-';
+    document.getElementById('dNodes').textContent=dr.explored.length;
+  } else {
+    document.getElementById('dRoute').textContent='-';
+    document.getElementById('dCost').textContent='-';
+    document.getElementById('dNodes').textContent='-';
+  }
+}
+
+function setSt(cls,main,sub){
+  document.getElementById('sdot').className='sdot '+cls;
+  document.getElementById('smain').textContent=main;
+  document.getElementById('ssub').textContent=sub;
+}
+
+function setAlgo(a){
+  algo=a;
+  document.getElementById('bA').className='abtn a'+(a==='astar'?' on':'');
+  document.getElementById('bD').className='abtn d'+(a==='dijkstra'?' on':'');
+  document.getElementById('bB').className='abtn b'+(a==='both'?' on':'');
+  drawMap([],[],[],[]);
+}
+
+function setTraffic(on){
+  trafficOn=on;
+  document.getElementById('tOff').className='abtn'+(on?'':' on');
+  document.getElementById('tOn').className='abtn'+(on?' on':'');
+  if(on){
+    tw={};
+    for(var e=0;e<EDGES.length;e++){
+      if(Math.random()<0.4){
+        tw[gkey(EDGES[e][0],EDGES[e][1])]=1.5+Math.random()*1.5;
+      }
+    }
+  } else {tw={};}
+  drawMap([],[],[],[]);
+}
+
+function runSearch(){
+  if(startN<0||endN<0){
+    setSt('err','Please select start and end','Click two buildings on the map or use the dropdowns');return;
+  }
+  if(startN===endN){setSt('err','Start and end must be different','');return;}
+  var adj=buildAdj(tw);
+  var ar=runAstar(startN,endN,adj);
+  var dr=runDijk(startN,endN,adj);
+  setSt('active','Searching campus...','Animating exploration');
+  animSearch(ar,dr);
+}
+
+function resetAll(){
+  if(animT){clearInterval(animT);animT=null;}
+  startN=-1;endN=-1;phase=0;
+  document.getElementById('selStart').value='-1';
+  document.getElementById('selEnd').value='-1';
+  ['aRoute','aCost','aNodes','dRoute','dCost','dNodes'].forEach(function(id){document.getElementById(id).textContent='-';});
+  setSt('','Select start and end, then click Find Route','Click any building on the map or use the dropdowns');
+  document.getElementById('instr').innerHTML='<strong>Click a building</strong> to set Start<br/><strong>Click again</strong> to set End<br/>Then press <strong>Find Route</strong>';
+  drawMap([],[],[],[]);
+}
+
+function getNode(x,y){
+  for(var i=0;i<NODES.length;i++){
+    var dx=NODES[i].x-x,dy=NODES[i].y-y;
+    if(Math.sqrt(dx*dx+dy*dy)<22) return i;
+  }
+  return -1;
+}
+
+function initSelects(){
+  var ss=document.getElementById('selStart'),se=document.getElementById('selEnd');
+  var o1=document.createElement('option');o1.value='-1';o1.textContent='Select or click...';ss.appendChild(o1);
+  var o2=document.createElement('option');o2.value='-1';o2.textContent='Select or click...';se.appendChild(o2);
+  for(var i=0;i<NODES.length;i++){
+    var a=document.createElement('option');a.value=i;a.textContent=NODES[i].name;ss.appendChild(a);
+    var b=document.createElement('option');b.value=i;b.textContent=NODES[i].name;se.appendChild(b);
+  }
+  ss.onchange=function(){startN=parseInt(this.value);drawMap([],[],[],[]);};
+  se.onchange=function(){endN=parseInt(this.value);drawMap([],[],[],[]);};
+}
+
+window.onload=function(){
+  canvas=document.getElementById('c');
+  ctx=canvas.getContext('2d');
+  initSelects();
+  drawMap([],[],[],[]);
+
+  canvas.onmousemove=function(e){
+    var rect=canvas.getBoundingClientRect();
+    var sx=880/rect.width,sy=540/rect.height;
+    var x=(e.clientX-rect.left)*sx,y=(e.clientY-rect.top)*sy;
+    var n=getNode(x,y);
+    canvas.style.cursor=n>=0?'pointer':'default';
+    drawMap([],[],[],[],n>=0?n:-1);
+  };
+
+  canvas.onmouseleave=function(){drawMap([],[],[],[]);};
+
+  canvas.onclick=function(e){
+    var rect=canvas.getBoundingClientRect();
+    var sx=880/rect.width,sy=540/rect.height;
+    var x=(e.clientX-rect.left)*sx,y=(e.clientY-rect.top)*sy;
+    var n=getNode(x,y);
+    if(n<0) return;
+    if(phase===0||startN<0){
+      startN=n;
+      document.getElementById('selStart').value=n;
+      phase=1;
+      setSt('','Start: '+NODES[n].name,'Now click your destination building');
+      document.getElementById('instr').innerHTML='<strong>'+NODES[n].name+'</strong> = Start<br/>Now click <strong>destination</strong>';
+    } else {
+      if(n===startN) return;
+      endN=n;
+      document.getElementById('selEnd').value=n;
+      phase=0;
+      setSt('',NODES[startN].name+' to '+NODES[n].name,'Press Find Route to run the algorithm');
+      document.getElementById('instr').innerHTML='Press <strong>Find Route</strong><br/>to search the path';
+    }
+    drawMap([],[],[],[]);
+  };
+};
+</script>
+</body>
+</html>
